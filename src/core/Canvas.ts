@@ -121,16 +121,28 @@ export class SVGCanvas {
     const shapeEl = this.createShapeElement(node);
     g.appendChild(shapeEl);
 
+    const displayText = node.label || '节点';
+    const fontSize = 13;
+    const maxWidth = node.shape === NodeShape.Diamond ? node.width * 0.55 : node.width - 16;
+
+    // Estimate text width and truncate if needed
+    let finalText = displayText;
+    const avgCharWidth = fontSize * 0.7;
+    const maxChars = Math.max(1, Math.floor(maxWidth / avgCharWidth));
+    if (displayText.length > maxChars) {
+      finalText = displayText.slice(0, Math.max(1, maxChars - 1)) + '…';
+    }
+
     const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     text.setAttribute('x', `${node.width / 2}`);
     text.setAttribute('y', `${node.height / 2}`);
     text.setAttribute('text-anchor', 'middle');
     text.setAttribute('dominant-baseline', 'central');
     text.setAttribute('fill', node.textColor);
-    text.setAttribute('font-size', '13');
+    text.setAttribute('font-size', `${fontSize}`);
     text.setAttribute('font-family', 'sans-serif');
     text.setAttribute('pointer-events', 'none');
-    text.textContent = node.label || node.id;
+    text.textContent = finalText;
     g.appendChild(text);
 
     return g;
@@ -226,6 +238,23 @@ export class SVGCanvas {
       circle.setAttribute('data-waypoint-index', `${i}`);
       circle.style.cursor = 'move';
       g.appendChild(circle);
+    }
+
+    // Render connection label
+    if (connection.label) {
+      const midX = (sourcePoint.x + targetPoint.x) / 2;
+      const midY = (sourcePoint.y + targetPoint.y) / 2;
+      const labelText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      labelText.setAttribute('x', `${midX}`);
+      labelText.setAttribute('y', `${midY - 8}`);
+      labelText.setAttribute('text-anchor', 'middle');
+      labelText.setAttribute('dominant-baseline', 'central');
+      labelText.setAttribute('fill', '#333');
+      labelText.setAttribute('font-size', '12');
+      labelText.setAttribute('font-family', 'sans-serif');
+      labelText.setAttribute('pointer-events', 'none');
+      labelText.textContent = connection.label;
+      g.appendChild(labelText);
     }
 
     return g;

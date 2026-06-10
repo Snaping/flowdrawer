@@ -303,29 +303,34 @@ class FlowDrawerApp {
     }
 
     this.editor.renderAll();
+    this.editor.notifyChange();
     this.updateStatusBar();
   }
 
   private loadSample(): void {
-    const sampleData = {
-      version: '1.0.0',
-      nodes: [
-        { id: 'node_1', shape: NodeShape.Rect, x: 80, y: 50, width: 140, height: 60, label: '开始', fillColor: '#e3f2fd', strokeColor: '#1565c0', textColor: '#1565c0' },
-        { id: 'node_2', shape: NodeShape.Diamond, x: 300, y: 40, width: 120, height: 80, label: '条件判断', fillColor: '#fff3e0', strokeColor: '#ef6c00', textColor: '#ef6c00' },
-        { id: 'node_3', shape: NodeShape.Rect, x: 500, y: 30, width: 140, height: 60, label: '处理A', fillColor: '#e8f5e9', strokeColor: '#2e7d32', textColor: '#2e7d32' },
-        { id: 'node_4', shape: NodeShape.Rect, x: 500, y: 120, width: 140, height: 60, label: '处理B', fillColor: '#fce4ec', strokeColor: '#c62828', textColor: '#c62828' },
-        { id: 'node_5', shape: NodeShape.Circle, x: 720, y: 45, width: 80, height: 80, label: '结束', fillColor: '#f3e5f5', strokeColor: '#7b1fa2', textColor: '#7b1fa2' },
-      ],
-      connections: [
-        { id: 'conn_1', sourceNodeId: 'node_1', targetNodeId: 'node_2', sourceAnchor: AnchorPosition.Right, targetAnchor: AnchorPosition.Left, waypoints: [], label: '', strokeColor: '#555555', strokeWidth: 2, useBezier: true },
-        { id: 'conn_2', sourceNodeId: 'node_2', targetNodeId: 'node_3', sourceAnchor: AnchorPosition.Right, targetAnchor: AnchorPosition.Left, waypoints: [], label: '是', strokeColor: '#2e7d32', strokeWidth: 2, useBezier: true },
-        { id: 'conn_3', sourceNodeId: 'node_2', targetNodeId: 'node_4', sourceAnchor: AnchorPosition.Bottom, targetAnchor: AnchorPosition.Left, waypoints: [], label: '否', strokeColor: '#c62828', strokeWidth: 2, useBezier: true },
-        { id: 'conn_4', sourceNodeId: 'node_3', targetNodeId: 'node_5', sourceAnchor: AnchorPosition.Right, targetAnchor: AnchorPosition.Left, waypoints: [], label: '', strokeColor: '#555555', strokeWidth: 2, useBezier: true },
-        { id: 'conn_5', sourceNodeId: 'node_4', targetNodeId: 'node_5', sourceAnchor: AnchorPosition.Right, targetAnchor: AnchorPosition.Bottom, waypoints: [], label: '', strokeColor: '#555555', strokeWidth: 2, useBezier: true },
-      ],
-    } as FlowChartData;
+    try {
+      const sampleData: FlowChartData = {
+        version: '1.0.0',
+        nodes: [
+          { id: 'node_1', shape: NodeShape.Rect, x: 80, y: 50, width: 140, height: 60, label: '开始', fillColor: '#e3f2fd', strokeColor: '#1565c0', textColor: '#1565c0' },
+          { id: 'node_2', shape: NodeShape.Diamond, x: 300, y: 40, width: 120, height: 80, label: '条件判断', fillColor: '#fff3e0', strokeColor: '#ef6c00', textColor: '#ef6c00' },
+          { id: 'node_3', shape: NodeShape.Rect, x: 500, y: 30, width: 140, height: 60, label: '处理A', fillColor: '#e8f5e9', strokeColor: '#2e7d32', textColor: '#2e7d32' },
+          { id: 'node_4', shape: NodeShape.Rect, x: 500, y: 120, width: 140, height: 60, label: '处理B', fillColor: '#fce4ec', strokeColor: '#c62828', textColor: '#c62828' },
+          { id: 'node_5', shape: NodeShape.Circle, x: 720, y: 45, width: 80, height: 80, label: '结束', fillColor: '#f3e5f5', strokeColor: '#7b1fa2', textColor: '#7b1fa2' },
+        ],
+        connections: [
+          { id: 'conn_1', sourceNodeId: 'node_1', targetNodeId: 'node_2', sourceAnchor: AnchorPosition.Right, targetAnchor: AnchorPosition.Left, waypoints: [], label: '', strokeColor: '#555555', strokeWidth: 2, useBezier: true },
+          { id: 'conn_2', sourceNodeId: 'node_2', targetNodeId: 'node_3', sourceAnchor: AnchorPosition.Right, targetAnchor: AnchorPosition.Left, waypoints: [], label: '是', strokeColor: '#2e7d32', strokeWidth: 2, useBezier: true },
+          { id: 'conn_3', sourceNodeId: 'node_2', targetNodeId: 'node_4', sourceAnchor: AnchorPosition.Bottom, targetAnchor: AnchorPosition.Left, waypoints: [], label: '否', strokeColor: '#c62828', strokeWidth: 2, useBezier: true },
+          { id: 'conn_4', sourceNodeId: 'node_3', targetNodeId: 'node_5', sourceAnchor: AnchorPosition.Right, targetAnchor: AnchorPosition.Left, waypoints: [], label: '', strokeColor: '#555555', strokeWidth: 2, useBezier: true },
+          { id: 'conn_5', sourceNodeId: 'node_4', targetNodeId: 'node_5', sourceAnchor: AnchorPosition.Right, targetAnchor: AnchorPosition.Bottom, waypoints: [], label: '', strokeColor: '#555555', strokeWidth: 2, useBezier: true },
+        ],
+      };
 
-    this.loadFromData(sampleData);
+      this.loadFromData(sampleData);
+    } catch (err) {
+      alert(`加载示例失败: ${(err as Error).message}`);
+    }
   }
 
   private updateStatusBar(): void {

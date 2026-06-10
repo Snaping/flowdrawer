@@ -96,8 +96,8 @@ export class FlowEditor {
     this.selectConnection(null);
     this.dragState = {
       nodeId: null,
-      startX: pos.x,
-      startY: pos.y,
+      startX: e.clientX,
+      startY: e.clientY,
       offsetX: this.canvas.viewport.offsetX,
       offsetY: this.canvas.viewport.offsetY,
     };
@@ -363,8 +363,19 @@ export class FlowEditor {
 
   private onWheel(e: WheelEvent): void {
     e.preventDefault();
-    const scaleDelta = e.deltaY > 0 ? 0.9 : 1.1;
-    this.canvas.viewport.scale *= scaleDelta;
+    const rect = this.canvas.getSVGElement().getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+
+    const oldScale = this.canvas.viewport.scale;
+    const zoomFactor = e.deltaY > 0 ? 0.92 : 1.08;
+    let newScale = oldScale * zoomFactor;
+    newScale = Math.max(0.1, Math.min(5, newScale));
+
+    // Adjust offset so the point under the cursor stays fixed
+    this.canvas.viewport.offsetX = mouseX / newScale - mouseX / oldScale + this.canvas.viewport.offsetX;
+    this.canvas.viewport.offsetY = mouseY / newScale - mouseY / oldScale + this.canvas.viewport.offsetY;
+    this.canvas.viewport.scale = newScale;
     this.renderAll();
   }
 
@@ -397,15 +408,15 @@ export class FlowEditor {
     const nodesGroup = this.canvas.getNodesGroup();
     const connsGroup = this.canvas.getConnectionsGroup();
 
-    nodesGroup.setAttribute('transform', `translate(${ox * scale}, ${oy * scale}) scale(${scale})`);
-    connsGroup.setAttribute('transform', `translate(${ox * scale}, ${oy * scale}) scale(${scale})`);
+    nodesGroup.setAttribute('transform', `translate(${ox}, ${oy}) scale(${scale})`);
+    connsGroup.setAttribute('transform', `translate(${ox}, ${oy}) scale(${scale})`);
     const tempGroup = this.canvas.getSVGElement().querySelector('.temp-layer') as SVGGElement;
     if (tempGroup) {
-      tempGroup.setAttribute('transform', `translate(${ox * scale}, ${oy * scale}) scale(${scale})`);
+      tempGroup.setAttribute('transform', `translate(${ox}, ${oy}) scale(${scale})`);
     }
     const gridGroup = this.canvas.getSVGElement().querySelector('.grid-layer') as SVGGElement;
     if (gridGroup) {
-      gridGroup.setAttribute('transform', `translate(${ox * scale}, ${oy * scale}) scale(${scale})`);
+      gridGroup.setAttribute('transform', `translate(${ox}, ${oy}) scale(${scale})`);
     }
 
     connsGroup.innerHTML = '';
@@ -493,12 +504,14 @@ export class FlowEditor {
   undo(): void {
     if (this.commandManager.undo()) {
       this.renderAll();
+      this.notifyChange();
     }
   }
 
   redo(): void {
     if (this.commandManager.redo()) {
       this.renderAll();
+      this.notifyChange();
     }
   }
 
@@ -570,7 +583,14 @@ export class FlowEditor {
     this.commandManager.clear();
     this.selectedNodeId = null;
     this.selectedConnectionId = null;
+    this.viewport_reset();
     this.canvas.clearAll();
     this.renderAll();
+  }
+
+  private viewport_reset(): void {
+    this.canvas.viewport.offsetX = 0;
+    this.canvas.viewport.offsetY = 0;
+    this.canvas.viewport.scale = 1;
   }
 }
