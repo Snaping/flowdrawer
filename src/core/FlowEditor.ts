@@ -36,6 +36,7 @@ export class FlowEditor {
 
   private dragState: DragState = { nodeId: null, startX: 0, startY: 0, offsetX: 0, offsetY: 0 };
   private waypointDragState: WaypointDragState | null = null;
+  private waypointDragOldWaypoints: Point[] = [];
   private connectionMode: ConnectionMode = ConnectionMode.None;
   private connectingSource: { nodeId: string; anchor: AnchorPosition } | null = null;
   private connectingStartPoint: Point | null = null;
@@ -96,8 +97,8 @@ export class FlowEditor {
     this.selectConnection(null);
     this.dragState = {
       nodeId: null,
-      startX: pos.x,
-      startY: pos.y,
+      startX: e.clientX,
+      startY: e.clientY,
       offsetX: this.canvas.viewport.offsetX,
       offsetY: this.canvas.viewport.offsetY,
     };
@@ -146,6 +147,10 @@ export class FlowEditor {
     const connId = connectionEl?.getAttribute('data-connection-id');
     const wpIndex = parseInt(target.getAttribute('data-waypoint-index') || '-1', 10);
     if (connId && wpIndex >= 0) {
+      const conn = this.connections.get(connId);
+      if (conn) {
+        this.waypointDragOldWaypoints = conn.waypoints.map((wp) => ({ x: wp.x, y: wp.y }));
+      }
       this.waypointDragState = { connectionId: connId, waypointIndex: wpIndex };
       e.stopPropagation();
     }
@@ -192,11 +197,10 @@ export class FlowEditor {
       const conn = this.connections.get(this.waypointDragState.connectionId);
       if (conn) {
         const newWaypoints = conn.waypoints.map((wp) => ({ x: wp.x, y: wp.y }));
-        const oldWaypoints = conn.waypoints.map((wp) => ({ x: wp.x, y: wp.y }));
         const cmd = new UpdateWaypointsCommand(
           this,
           conn.id,
-          oldWaypoints,
+          this.waypointDragOldWaypoints,
           newWaypoints,
           conn.useBezier,
           conn.useBezier,
@@ -204,6 +208,7 @@ export class FlowEditor {
         this.commandManager.execute(cmd);
       }
       this.waypointDragState = null;
+      this.waypointDragOldWaypoints = [];
       this.renderAll();
       return;
     }
@@ -363,8 +368,15 @@ export class FlowEditor {
 
   private onWheel(e: WheelEvent): void {
     e.preventDefault();
+    const oldScale = this.canvas.viewport.scale;
     const scaleDelta = e.deltaY > 0 ? 0.9 : 1.1;
-    this.canvas.viewport.scale *= scaleDelta;
+    const newScale = Math.max(0.1, Math.min(5, oldScale * scaleDelta));
+
+    const pos = this.canvas.screenToCanvas(e.clientX, e.clientY);
+    this.canvas.viewport.scale = newScale;
+    this.canvas.viewport.offsetX = (e.clientX - this.canvas.getSVGElement().getBoundingClientRect().left) / newScale - pos.x;
+    this.canvas.viewport.offsetY = (e.clientY - this.canvas.getSVGElement().getBoundingClientRect().top) / newScale - pos.y;
+
     this.renderAll();
   }
 
@@ -428,11 +440,16 @@ export class FlowEditor {
   }
 
   addNode(shape: NodeShape, x: number, y: number, label?: string): void {
+    const defaultLabels: Record<NodeShape, string> = {
+      [NodeShape.Rect]: '矩形',
+      [NodeShape.Diamond]: '菱形',
+      [NodeShape.Circle]: '圆形',
+    };
     const node = new FlowNode({
       shape,
       x,
       y,
-      label: label || '',
+      label: label || defaultLabels[shape] || '节点',
     });
     const cmd = new AddNodeCommand(this, node);
     this.commandManager.execute(cmd);
@@ -570,6 +587,9 @@ export class FlowEditor {
     this.commandManager.clear();
     this.selectedNodeId = null;
     this.selectedConnectionId = null;
+    this.canvas.viewport.offsetX = 0;
+    this.canvas.viewport.offsetY = 0;
+    this.canvas.viewport.scale = 1;
     this.canvas.clearAll();
     this.renderAll();
   }

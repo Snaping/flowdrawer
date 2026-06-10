@@ -121,6 +121,17 @@ export class SVGCanvas {
     const shapeEl = this.createShapeElement(node);
     g.appendChild(shapeEl);
 
+    const clipId = `clip-${node.id}`;
+    const clipPath = document.createElementNS('http://www.w3.org/2000/svg', 'clipPath');
+    clipPath.setAttribute('id', clipId);
+    const clipShape = this.createShapeElement(node);
+    clipShape.removeAttribute('fill');
+    clipShape.removeAttribute('stroke');
+    clipShape.removeAttribute('stroke-width');
+    clipShape.removeAttribute('class');
+    clipPath.appendChild(clipShape);
+    g.appendChild(clipPath);
+
     const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     text.setAttribute('x', `${node.width / 2}`);
     text.setAttribute('y', `${node.height / 2}`);
@@ -130,6 +141,7 @@ export class SVGCanvas {
     text.setAttribute('font-size', '13');
     text.setAttribute('font-family', 'sans-serif');
     text.setAttribute('pointer-events', 'none');
+    text.setAttribute('clip-path', `url(#${clipId})`);
     text.textContent = node.label || node.id;
     g.appendChild(text);
 
